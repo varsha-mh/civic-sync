@@ -1,7 +1,9 @@
 import axios from 'axios';
 
+const BASE_URL = import.meta.env.VITE_API_URL;
+
 const api = axios.create({
-  baseURL: 'http://localhost:5000/api'
+  baseURL: `${BASE_URL}/api`
 });
 
 api.interceptors.request.use(config => {
@@ -15,6 +17,6 @@ api.interceptors.request.use(config => {
 });
 
 export const imageUrl = path =>
-  path ? `http://localhost:5000${path}` : '';
+  path ? `${BASE_URL}${path}` : '';
 
 export default api;
