@@ -25,4 +25,13 @@ app.use('/api/voice', voiceRoutes);
 app.use((error, _req, res, _next) => res.status(400).json({ message: error.message || 'Something went wrong.' }));
 
 const PORT = process.env.PORT || 5000;
-connectDB().then(() => app.listen(PORT, () => console.log(`Server running on port ${PORT}`))).catch(error => { console.error(error); process.exit(1); });
+connectDB()
+  .then(() => {
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server running on port ${PORT}`);
+    });
+  })
+  .catch(error => {
+    console.error(error);
+    process.exit(1);
+  });
