@@ -20,10 +20,132 @@ export function AdminIssues(){
  <section className="panel table-panel"><div className="table-title">{reports.length} issues</div><div className="table-scroll"><table><thead><tr><th>Title</th><th>Category</th><th>Priority</th><th>Ward</th><th>Status</th><th>Date</th></tr></thead><tbody>{reports.map(r=><tr key={r._id}><td><Link to={`/admin/issues/${r._id}`}>{r.title}</Link><small>{r.citizen?.name}</small></td><td>{r.category}</td><td>{r.priority}</td><td>{r.ward||r.address}</td><td><span className={`status ${r.status.toLowerCase().replace(' ','-')}`}>{r.status}</span></td><td>{new Date(r.createdAt).toLocaleDateString()}</td></tr>)}</tbody></table>{!reports.length&&<p className="empty">No matching reports.</p>}</div></section></Layout>;
 }
 
+
 export function AdminReportDetail(){
- const {id}=useParams(); const [report,setReport]=useState(null); const [status,setStatus]=useState(''); const [priority,setPriority]=useState('Medium'); const [photo,setPhoto]=useState(null); const [note,setNote]=useState(''); const [message,setMessage]=useState('');
- useEffect(()=>{api.get(`/reports/${id}`).then(r=>{setReport(r.data.report);setStatus(r.data.report.status);setPriority(r.data.report.priority);}).catch(e=>setMessage(e.response?.data?.message||'Unable to load report.'));},[id]);
- async function update(e){e.preventDefault();setMessage('');const data=new FormData();data.append('status',status);data.append('priority',priority);data.append('note',note);if(photo)data.append('completionPhoto',photo);try{const r=await api.patch(`/reports/${id}/status`,data);setReport(r.data.report);setMessage('Report updated. Citizen has been notified.');}catch(e){setMessage(e.response?.data?.message||'Could not update report.');}}
+ const {id}=useParams();
+ const [report,setReport]=useState(null);
+ const [status,setStatus]=useState('');
+ const [priority,setPriority]=useState('Medium');
+ const [photo,setPhoto]=useState(null);
+ const [note,setNote]=useState('');
+ const [message,setMessage]=useState('');
+
+ useEffect(()=>{
+  api.get(`/reports/${id}`).then(r=>{
+   setReport(r.data.report);
+   setStatus(r.data.report.status);
+   setPriority(r.data.report.priority);
+  }).catch(e=>setMessage(e.response?.data?.message||'Unable to load report.'));
+ },[id]);
+
+ async function update(e){
+  e.preventDefault();
+  setMessage('');
+  const data=new FormData();
+  data.append('status',status);
+  data.append('priority',priority);
+  data.append('note',note);
+  if(photo)data.append('completionPhoto',photo);
+
+  try{
+   const r=await api.patch(`/reports/${id}/status`,data);
+   setReport(r.data.report);
+   setMessage('Report updated. Citizen has been notified.');
+  }catch(e){
+   setMessage(e.response?.data?.message||'Could not update report.');
+  }
+ }
+
  if(!report)return <Layout admin><p>{message||'Loading report...'}</p></Layout>;
- return <Layout admin><Link className="back-link" to="/admin/issues">← All issues</Link><div className="eyebrow">DEPARTMENT / ISSUE DETAILS</div><h1>{report.title}</h1><p className="muted">Submitted {new Date(report.createdAt).toLocaleString()} · {report.citizen?.name} · {report.citizen?.email}</p><div className="detail-grid"><div><section className="panel detail-panel"><h3>Reported photos</h3>{report.photos?.length?report.photos.map(p=><img className="wide-photo" key={p} src={imageUrl(p)} alt="Reported issue"/>):<p className="muted">No photo provided.</p>}<h3>Description</h3><p>{report.description}</p><h3>Location</h3><p>{report.address} {report.ward&&`· ${report.ward}`}</p></section></div><aside><section className="panel detail-panel"><h3>Manage resolution</h3><form onSubmit={update}><label>Status<select value={status} onChange={e=>setStatus(e.target.value)}><option>Received</option><option>In progress</option><option>Resolved</option></select></label><label>Priority<select value={priority} onChange={e=>setPriority(e.target.value)}><option>Low</option><option>Medium</option><option>High</option></select></label><label>Update note<textarea rows="3" value={note} onChange={e=>setNote(e.target.value)} placeholder="Add an update for the citizen"/></label><label className="upload-box">＋<strong>Upload completion photo</strong><small>Required before marking as resolved</small><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files[0])}/></label>{photo&&<small>{photo.name}</small>}{message&&<p className={message.includes('updated')?'success':'error'}>{message}</p>}<button className="primary full">Update status</button></form></section><section className="panel detail-panel"><h3>Status history</h3>{report.timeline?.map((t,i)=><p key={i}><strong>{t.status}</strong><small className="block muted">{new Date(t.changedAt).toLocaleString()}</small></p>)}</section></aside></div></Layout>;
+
+ return <Layout admin>
+  <Link className="back-link" to="/admin/issues">← All issues</Link>
+  <div className="eyebrow">DEPARTMENT / ISSUE DETAILS</div>
+  <h1>{report.title}</h1>
+  <p className="muted">
+   Submitted {new Date(report.createdAt).toLocaleString()} · {report.citizen?.name} · {report.citizen?.email}
+  </p>
+
+  <div className="detail-grid">
+   <div>
+    <section className="panel detail-panel">
+     <h3>Reported photos</h3>
+
+     {report.photos?.length
+      ? report.photos.map(p=><img className="wide-photo" key={p} src={imageUrl(p)} alt="Reported issue"/>)
+      : <p className="muted">No photo provided.</p>
+     }
+
+     <h3>Description</h3>
+     <p>{report.description}</p>
+
+     <h3>Location</h3>
+     <p>{report.address} {report.ward&&`· ${report.ward}`}</p>
+
+     {/* GPS LOCATION LINK - NEW */}
+     {report.latitude != null && report.longitude != null && (
+      <a
+       href={`https://www.google.com/maps?q=${report.latitude},${report.longitude}`}
+       target="_blank"
+       rel="noreferrer"
+      >
+       View location on Google Maps →
+      </a>
+     )}
+
+    </section>
+   </div>
+
+   <aside>
+    <section className="panel detail-panel">
+     <h3>Manage resolution</h3>
+
+     <form onSubmit={update}>
+      <label>Status
+       <select value={status} onChange={e=>setStatus(e.target.value)}>
+        <option>Received</option>
+        <option>In progress</option>
+        <option>Resolved</option>
+       </select>
+      </label>
+
+      <label>Priority
+       <select value={priority} onChange={e=>setPriority(e.target.value)}>
+        <option>Low</option>
+        <option>Medium</option>
+        <option>High</option>
+       </select>
+      </label>
+
+      <label>Update note
+       <textarea rows="3" value={note} onChange={e=>setNote(e.target.value)} placeholder="Add an update for the citizen"/>
+      </label>
+
+      <label className="upload-box">
+       ＋
+       <strong>Upload completion photo</strong>
+       <small>Required before marking as resolved</small>
+       <input type="file" accept="image/jpeg,image/png,image/webp" onChange={e=>setPhoto(e.target.files[0])}/>
+      </label>
+
+      {photo&&<small>{photo.name}</small>}
+
+      {message&&<p className={message.includes('updated')?'success':'error'}>{message}</p>}
+
+      <button className="primary full">Update status</button>
+     </form>
+    </section>
+
+    <section className="panel detail-panel">
+     <h3>Status history</h3>
+     {report.timeline?.map((t,i)=>
+      <p key={i}>
+       <strong>{t.status}</strong>
+       <small className="block muted">{new Date(t.changedAt).toLocaleString()}</small>
+      </p>
+     )}
+    </section>
+   </aside>
+  </div>
+ </Layout>;
 }

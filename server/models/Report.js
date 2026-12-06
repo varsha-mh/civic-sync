@@ -6,6 +6,11 @@ const reportSchema = new mongoose.Schema({
   category: { type: String, required: true },
   address: { type: String, required: true, trim: true },
   ward: { type: String, trim: true },
+
+  //New GPS coordinates fields
+  latitude: Number,
+  longitude: Number,
+ 
   photos: [String],
   completionPhoto: String,
   status: { type: String, enum: ['Received', 'In progress', 'Resolved'], default: 'Received' },
