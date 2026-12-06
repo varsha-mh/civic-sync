@@ -2,6 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom';
 import { MapPin, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import Chatbot from './Chatbot';
+import VoiceAssistant from './VoiceAssistant';  
 export default function Layout({ children, admin = false }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -17,6 +18,7 @@ export default function Layout({ children, admin = false }) {
 </main>
 
 {!admin && <Chatbot />}
+{!admin && <VoiceAssistant />}  
 
 </div>;
 }
