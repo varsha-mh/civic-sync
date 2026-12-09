@@ -4,6 +4,7 @@ import Report from '../models/Report.js';
 import Notification from '../models/Notification.js';
 import { protect, adminOnly } from '../middleware/auth.js';
 import upload from '../middleware/upload.js';
+import { uploadImage } from '../services/imageService.js';
 
 const router = express.Router();
 router.use(protect);
@@ -50,9 +51,11 @@ router.post('/', upload.array('photos', 3), async (req, res) => {
       });
     }
 
-    // Save uploaded photos
-    const photos = (req.files || []).map(
-      file => `/uploads/${file.filename}`
+    // Upload photos to Cloudinary
+    const photos = await Promise.all(
+      (req.files || []).map(file =>
+        uploadImage(file.buffer)
+      )
     );
 
     // Create report in MongoDB
@@ -79,6 +82,7 @@ router.post('/', upload.array('photos', 3), async (req, res) => {
     });
 
   } catch (error) {
+    console.error('Report creation error:', error);
     res.status(400).json({
       message: error.message
     });
@@ -205,8 +209,9 @@ router.patch('/:id/status', adminOnly, upload.single('completionPhoto'), async (
       });
     }
 
+    // Upload completion photo to Cloudinary
     if (req.file) {
-      report.completionPhoto = `/uploads/${req.file.filename}`;
+      report.completionPhoto = await uploadImage(req.file.buffer);
     }
 
     report.status = status;
@@ -231,6 +236,7 @@ router.patch('/:id/status', adminOnly, upload.single('completionPhoto'), async (
     res.json({ report });
 
   } catch (error) {
+    console.error('Report status update error:', error);
     res.status(400).json({
       message: error.message
     });
