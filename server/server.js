@@ -17,19 +17,30 @@ const app = express();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 // Allow multiple frontend URLs (local, LAN and Render)
+// Allow multiple frontend URLs (local, LAN and Render)
+const normalizeOrigin = (url) => url.trim().replace(/\/+$/, '');
+
 const allowedOrigins = (
   process.env.CLIENT_URL || 'http://localhost:5173'
-).split(',').map(origin => origin.trim());
+)
+  .split(',')
+  .map(normalizeOrigin);
 
-app.use(cors({
+const corsOptions = {
   origin: (origin, callback) => {
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.includes(normalizeOrigin(origin))) {
       callback(null, true);
     } else {
+      console.log('CORS blocked origin:', origin);
       callback(new Error('Not allowed by CORS: ' + origin));
     }
-  }
-}));
+  },
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 
 app.use(express.json());
 
